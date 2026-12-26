@@ -122,6 +122,16 @@ textarea{width:100%;min-height:150px;margin-top:14px;padding:12px;border:2px sol
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(600px,calc(100vw - 24px));max-height:86dvh;overflow:auto}
 dialog::backdrop{background:#0a1226b0}
 dialog h2{margin-top:14px}
+#word{margin-bottom:max(16px,env(safe-area-inset-bottom));font-size:19px}
+#word h2{margin:0 0 6px;color:var(--hot);font-size:26px}
+dl{margin:10px 0 0}dt{font-weight:700;color:var(--hot);margin-top:14px}dd{margin:0}
+
+/* hard words */
+.w{display:inline;min-height:0;padding:3px 0;margin:-3px 0;font:inherit;line-height:inherit;text-decoration:underline dotted var(--hot);text-decoration-thickness:2px;text-underline-offset:5px}
+.fb .w{color:inherit;font:inherit;padding:3px 0;text-decoration:underline dotted var(--hot);text-decoration-thickness:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.chips span{color:var(--soft);font-size:15px}
+.chips button{min-height:44px;padding:4px 14px;border-radius:12px;background:var(--panel);text-decoration:underline dotted var(--hot);text-decoration-thickness:2px;text-underline-offset:5px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -134,16 +144,18 @@ dialog h2{margin-top:14px}
 <main id="app"></main>
 <div id="act" hidden><div class="wrap"></div></div>
 <dialog id="dlg"></dialog>
+<dialog id="word" aria-labelledby="wh"></dialog>
 
 <script src="content.js"></script>
+<script src="words.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const app = $('app'), act = $('act'), dlg = $('dlg');
+const app = $('app'), act = $('act'), dlg = $('dlg'), word = $('word');
 const KEY = 'bamidbar-v1';
 
 /* ── saved state ── */
-const fresh = () => ({ q: {}, done: {}, cur: null, ex: {}, hist: [] });
+const fresh = () => ({ q: {}, done: {}, cur: null, ex: {}, hist: [], w: 0 });
 let S = fresh(), canSave = true;
 try {
   const raw = localStorage.getItem(KEY);
@@ -162,17 +174,33 @@ const ALL = Object.values(Q);
 const level = id => S.q[id]?.s || 0;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const fmt = s => esc(s).replace(/«(.+?)»/g, '<span class="v">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-const body = b => {
+/* the same text, with hard words that can be tapped. seen: mark each word once; hide: skip words the question asks about */
+const rich = (s, seen, hide) => {
+  let out = '', at = 0;
+  for (const h of findHard(s)) {
+    if ((hide && h.g[3]) || seen?.has(h.g)) continue;
+    seen?.add(h.g);
+    out += s.slice(at, h.at) + `\uE000${GLOSS.indexOf(h.g)}\uE001` + s.slice(h.at, h.at + h.len) + '\uE002';
+    at = h.at + h.len;
+  }
+  return fmt(out + s.slice(at)).replace(/\uE000(\d+)\uE001/g, '<button class="w" data-a="word" data-v="$1">').replace(/\uE002/g, '</button>');
+};
+/* answers are buttons themselves, so their hard words are listed below them */
+const chips = (texts, seen, hide) => {
+  const gs = [...new Set(texts.flatMap(t => findHard(t).map(h => h.g)))].filter(g => !(hide && g[3]) && !seen.has(g));
+  return gs.length ? `<p class="chips"><span>מילים קשות:</span>${gs.map(g => `<button data-a="word" data-v="${GLOSS.indexOf(g)}">${esc(g[0])}</button>`).join('')}</p>` : '';
+};
+const body = (b, seen) => {
   let out = '', li = false;
   for (const p of b) {
     const isLi = p.startsWith('- ');
     if (isLi !== li) out += isLi ? '<ul>' : '</ul>';
     li = isLi;
-    out += isLi ? `<li>${fmt(p.slice(2))}</li>` : `<p>${fmt(p)}</p>`;
+    out += isLi ? `<li>${rich(p.slice(2), seen)}</li>` : `<p>${rich(p, seen)}</p>`;
   }
   return out + (li ? '</ul>' : '');
 };
-const cardHtml = c => `<h2>${fmt(c.h)}</h2>${body(c.b)}`;
+const cardHtml = c => { const seen = new Set(), b = body(c.b, seen); return `<h2>${rich(c.h, seen)}</h2>${b}`; };
 
 /* one shape for every closed question */
 const shape = q => q.order ? { kind: 'order', opts: q.order, right: q.order.map((_, i) => i) }
@@ -224,7 +252,7 @@ function mark(id, ok, inTest) {
 /* ── navigation: the phone's back button returns to the home screen ── */
 let tab = 'learn';
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
-addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
+addEventListener('hashchange', () => { if (word.open) word.close(); if (dlg.open) dlg.close(); render(); });
 function render(keep) {
   const h = location.hash.slice(1);
   if (h === 'run' && S.cur) { ({ learn: vLearn, test: vTest, exam: vExam })[S.cur.k](); }
@@ -266,7 +294,7 @@ function vHome() {
   <section id="next"><h1>לומדים במדבר</h1><p>ספר במדבר, פרקים ו, ט, יא, יב, יג. סיימת ${doneN} מתוך ${TOPICS.length} נושאים.</p>${cta}</section>
   <div id="tabs" role="tablist">${[['learn', 'נושא נושא'], ['now', 'מבחן עד עכשיו'], ['exams', 'מבחנים לדוגמה']].map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div>
   <section class="pane" role="tabpanel" aria-labelledby="tab-${tab}">${{ learn: pLearn, now: pNow, exams: pExams }[tab]()}</section>
-  <footer id="foot"><p>ההתקדמות נשמרת בטלפון הזה, בדפדפן הזה. הכול לפי הסיכומים של המורה.</p><button data-a="reset">להתחיל הכול מחדש</button></footer></div>`;
+  <footer id="foot"><p>ההתקדמות נשמרת בטלפון הזה, בדפדפן הזה. הכול לפי הסיכומים של המורה. ההסברים למילים הקשות הם תוספת שלנו.</p><button data-a="reset">להתחיל הכול מחדש</button></footer></div>`;
 }
 function pLearn() {
   const open = (TOPICS.find(t => !S.done[t.id]) || TOPICS[0]).c;
@@ -274,7 +302,7 @@ function pLearn() {
     const ts = TOPICS.filter(t => t.c === c.id);
     return `<details ${c.id === open ? 'open' : ''}><summary><b>${c.n}</b><span>${esc(c.title)}</span><em>${ts.filter(t => S.done[t.id]).length}/${ts.length}</em></summary>
     ${ts.map(t => `<button class="t" data-a="topic" data-v="${t.id}">${ring(t)}<span>${esc(t.title)}<small>${esc(t.src)}${S.done[t.id] ? ' · סיימת' : ''}</small></span></button>`).join('')}</details>`;
-  }).join('');
+  }).join('') + '<button class="alt" data-a="words">מילון: כל המילים הקשות</button>';
 }
 const learned = () => TOPICS.filter(t => S.done[t.id]);
 const TEST_N = 12;
@@ -293,9 +321,9 @@ function pExams() {
 
 /* ── question block, shared by learning, test and sample test ── */
 function qHtml(q, seed, given, reveal) {
-  const s = shape(q), g = given || [];
+  const s = shape(q), g = given || [], seen = new Set();
   const hint = s.kind === 'order' ? 'לחצו על התשובות לפי הסדר. לחיצה נוספת מבטלת.' : s.kind === 'multi' ? 'אפשר לבחור כמה תשובות.' : '';
-  return `<div class="q"><h2>${fmt(q.q)}</h2>${q.v ? `<div class="v fill">${esc(q.v)}</div>` : ''}${hint ? `<p class="hint">${hint}</p>` : ''}
+  return `<div class="q"><h2>${rich(q.q, seen, !reveal)}</h2>${q.v ? `<div class="v fill">${rich(q.v, seen, !reveal)}</div>` : ''}${hint ? `<p class="hint">${hint}</p>` : ''}
   <div class="opts">${optOrder(q, seed).map(i => {
     const p = g.indexOf(i), picked = p >= 0;
     let cls = picked ? 'pick' : '', sign = s.kind === 'order' ? (picked ? p + 1 : '') : picked ? '✓' : '';
@@ -305,7 +333,7 @@ function qHtml(q, seed, given, reveal) {
       sign = s.kind === 'order' ? i + 1 : good ? '✓' : picked ? '✗' : '';
     }
     return `<button class="o ${cls} ${s.kind === 'multi' ? 'sq' : ''}" data-a="opt" data-v="${i}" aria-pressed="${picked}" ${reveal ? 'disabled' : ''}><i>${sign}</i><span>${fmt(s.opts[i])}</span></button>`;
-  }).join('')}</div></div>`;
+  }).join('')}</div>${chips(s.opts, seen, !reveal)}</div>`;
 }
 const pick = (q, g, i) => {
   const s = shape(q);
@@ -313,7 +341,7 @@ const pick = (q, g, i) => {
   return g.includes(i) ? g.filter(x => x !== i) : [...g, i];
 };
 const PRAISE = ['נכון!', 'בדיוק!', 'יפה מאוד!', 'מצוין!'];
-const feedback = (q, ok, n, extra) => `<div class="fb ${ok ? '' : 'bad'}" role="status"><b class="h">${ok ? PRAISE[n % PRAISE.length] : 'לא בדיוק'}</b><p>${fmt(q.e)}</p>${extra || ''}${ok ? '' : `<button data-a="read" data-v="${q.t}">לקרוא שוב את הסיכום</button>`}</div>`;
+const feedback = (q, ok, n, extra) => `<div class="fb ${ok ? '' : 'bad'}" role="status"><b class="h">${ok ? PRAISE[n % PRAISE.length] : 'לא בדיוק'}</b><p>${rich(q.e, new Set())}</p>${extra || ''}${ok ? '' : `<button data-a="read" data-v="${q.t}">לקרוא שוב את הסיכום</button>`}</div>`;
 const showFb = () => app.querySelector('.fb')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 const topBar = (label, dots) => `<div class="top"><button data-a="home">→ יציאה</button><span>${label}</span></div><div class="dots">${dots}</div>`;
 
@@ -325,7 +353,7 @@ function startTopic(id) {
 function vLearn() {
   const c = S.cur, t = topic(c.t), ch = CHAPTERS.find(x => x.id === t.c);
   if (c.ph === 'card') {
-    app.innerHTML = `<div class="wrap" id="run">${topBar(`פרק ${ch.n} · ${esc(t.src)}`, t.cards.map((_, i) => `<i class="${i <= c.i ? 'on' : ''}"></i>`).join(''))}<article class="card">${cardHtml(t.cards[c.i])}</article></div>`;
+    app.innerHTML = `<div class="wrap" id="run">${topBar(`פרק ${ch.n} · ${esc(t.src)}`, t.cards.map((_, i) => `<i class="${i <= c.i ? 'on' : ''}"></i>`).join(''))}<article class="card">${cardHtml(t.cards[c.i])}</article>${S.w ? '' : '<p class="hint tip">יש מילה עם קו מנוקד מתחתיה? לחיצה עליה פותחת הסבר.</p>'}</div>`;
     actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < t.cards.length - 1 ? 'הבא' : 'הבנתי, לשאלות'}</button>`);
   } else if (c.ph === 'q') {
     const q = Q[c.queue[c.i]], ok = isRight(q, c.g), again = c.i >= t.qs.length;
@@ -398,15 +426,15 @@ function vExam() {
     const filled = i => i < n ? c.ans[i]?.length : (c.text[i - n] || '').trim();
     const left = [...Array(total).keys()].filter(i => !filled(i)).length;
     app.innerHTML = `<div class="wrap" id="run">${topBar(`${e.title} · שאלה ${c.i + 1} מתוך ${total}`, [...Array(total).keys()].map(i => `<i class="${i === c.i || filled(i) ? 'on' : ''}"></i>`).join(''))}
-    ${closed ? qHtml(q, c.seed + 'e' + c.i, c.ans[c.i], false) : `<div class="q"><h2>${fmt(q.q)}</h2><p class="hint">שאלה פתוחה, 15 נקודות. אפשר לכתוב כאן או במחברת.</p><textarea id="open" aria-label="התשובה שלך" placeholder="התשובה שלך">${esc(c.text[c.i - n] || '')}</textarea></div>`}
+    ${closed ? qHtml(q, c.seed + 'e' + c.i, c.ans[c.i], false) : `<div class="q"><h2>${rich(q.q, new Set(), true)}</h2><p class="hint">שאלה פתוחה, 15 נקודות. אפשר לכתוב כאן או במחברת.</p><textarea id="open" aria-label="התשובה שלך" placeholder="התשובה שלך">${esc(c.text[c.i - n] || '')}</textarea></div>`}
     ${c.i === total - 1 && left ? `<p class="hint" style="margin-top:14px">${left === 1 ? 'נשארה שאלה אחת' : `נשארו ${left} שאלות`} בלי תשובה. אפשר לחזור אחורה.</p>` : ''}</div>`;
     actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < total - 1 ? 'הבא' : 'להגיש את המבחן'}</button>`);
   } else if (c.ph === 'check') {
     const q = e.open[c.i], tk = c.tick[c.i] || [];
     app.innerHTML = `<div class="wrap" id="run">${topBar(`בודקים את הפתוחות · ${c.i + 1} מתוך ${e.open.length}`, e.open.map((_, i) => `<i class="${i <= c.i ? 'on' : ''}"></i>`).join(''))}
-    <div class="q"><h2>${fmt(q.q)}</h2><h3>מה שכתבת</h3><div class="mine">${esc((c.text[c.i] || '').trim() || 'לא כתבת כאן תשובה.')}</div>
+    <div class="q"><h2>${rich(q.q, new Set())}</h2><h3>מה שכתבת</h3><div class="mine">${esc((c.text[c.i] || '').trim() || 'לא כתבת כאן תשובה.')}</div>
     <h3>מה צריך להופיע בתשובה</h3><p class="hint">סמנו רק את מה שבאמת כתבת או אמרת.</p>
-    <div class="opts">${q.p.map((p, i) => `<button class="o sq ${tk.includes(i) ? 'ok' : ''}" data-a="tick" data-v="${i}" aria-pressed="${tk.includes(i)}"><i>${tk.includes(i) ? '✓' : ''}</i><span>${fmt(p)}</span></button>`).join('')}</div></div></div>`;
+    <div class="opts">${q.p.map((p, i) => `<button class="o sq ${tk.includes(i) ? 'ok' : ''}" data-a="tick" data-v="${i}" aria-pressed="${tk.includes(i)}"><i>${tk.includes(i) ? '✓' : ''}</i><span>${fmt(p)}</span></button>`).join('')}</div>${chips(q.p, new Set())}</div></div>`;
     actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < e.open.length - 1 ? 'לשאלה הבאה' : 'לציון'}</button>`);
   } else {
     const bad = e.closed.map((q, i) => ({ q, i })).filter(x => !isRight(x.q, c.ans[x.i]));
@@ -414,7 +442,7 @@ function vExam() {
     const right = q => { const s = shape(q); return s.right.map(i => s.opts[i]).join(', '); };
     const closedPts = (n - bad.length) * 5;
     app.innerHTML = `<div class="wrap" id="run"><div class="end"><h1>${e.title}</h1><p class="big">${examScore(c)}</p><p>שאלות סגורות: ${closedPts} מתוך ${n * 5}. שאלות פתוחות: ${examScore(c) - closedPts} מתוך ${e.open.length * 15}.</p></div>
-    ${bad.length ? `<h3>השאלות שטעית בהן</h3>${bad.map(({ q, i }) => `<div class="rev"><p><b>${fmt(q.q)}</b></p><p>ענית: ${fmt(said(q, c.ans[i]))}</p><p>התשובה הנכונה: ${fmt(right(q))}</p><p class="hint">${fmt(q.e)}</p></div>`).join('')}` : ''}
+    ${bad.length ? `<h3>השאלות שטעית בהן</h3>${bad.map(({ q, i }) => `<div class="rev"><p><b>${fmt(q.q)}</b></p><p>ענית: ${fmt(said(q, c.ans[i]))}</p><p>התשובה הנכונה: ${fmt(right(q))}</p><p class="hint">${rich(q.e, new Set())}</p></div>`).join('')}` : ''}
     ${backTo([...bad.map(x => x.q.t), ...e.open.filter((q, i) => (c.tick[i] || []).length < q.p.length).map(q => q.t)])}
     <button class="go" data-a="tab" data-v="exams">לשאר המבחנים</button><button class="alt" data-a="home">למסך הראשי</button></div>`;
     actions('');
@@ -478,6 +506,19 @@ const DO = {
     $('dno').onclick = () => dlg.close();
     dlg.showModal(); dlg.scrollTop = 0;
   },
+  word: v => {
+    const g = GLOSS[+v];
+    word.innerHTML = `<h2 id="wh">${esc(g[0])}</h2><p>${esc(g[1])}</p><button class="go" id="wno">הבנתי</button>`;
+    $('wno').onclick = () => word.close();
+    word.showModal();
+    if (!S.w) { S.w = 1; save(); app.querySelector('.tip')?.remove(); }
+  },
+  words: () => {
+    const list = [...GLOSS].sort((a, b) => a[0].localeCompare(b[0], 'he'));
+    dlg.innerHTML = `<button class="alt" id="dno" style="margin:0">סגירה</button><h2>מילון</h2><dl>${list.map(g => `<dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd>`).join('')}</dl>`;
+    $('dno').onclick = () => dlg.close();
+    dlg.showModal(); dlg.scrollTop = 0;
+  },
   reset: () => ask('למחוק את כל ההתקדמות ולהתחיל מהתחלה? אי אפשר לבטל את זה.', 'כן, למחוק הכול', () => { S = fresh(); tab = 'learn'; save(); go('learn'); }),
 };
 /* a half-written sample test is never thrown away without asking */
@@ -488,6 +529,7 @@ function busy(fn) {
   else fn();
 }
 addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a](b.dataset.v); });
+word.addEventListener('click', ev => { if (ev.target === word) word.close(); }); // a tap outside closes it
 addEventListener('input', ev => { if (ev.target.id === 'open') { const c = S.cur; c.text[c.i - EXAMS.find(x => x.id === c.id).closed.length] = ev.target.value; save(); } });
 
 render();
