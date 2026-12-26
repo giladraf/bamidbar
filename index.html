@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>לומדים במדבר</title>
+<meta name="claude:search" content="Hebrew study app for a school Bible test on the Book of Numbers, chapters 6, 9, 11, 12 and 13. Short reading cards per topic with questions, a cumulative quiz on everything learned so far, and three sample tests with open questions. A progress chart by chapter stays on top of every screen, over a desert drawing with a tent and a cloud. Also: flashcards, quiz, exam practice.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1556a8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231556a8'/%3E%3Cpath d='M10 50 32 22l22 28z' fill='%23f6d3a0'/%3E%3Cpath d='M26 50l6-12 6 12z' fill='%23a3195b'/%3E%3Cellipse cx='32' cy='15' rx='15' ry='7' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@500;600&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#101a30);--panel:light-dark(#eef4fc,#1b2947);--ink:light-dark(#17233b,#f4efe5);--soft:light-dark(#51607a,#b4bfd6);
+  --line:light-dark(#cbd8ea,#33446a);--blue:light-dark(#1556a8,#7db4ff);--blue2:light-dark(#a9cbf3,#3c5f95);--onblue:light-dark(#ffffff,#0d1930);
+  --hot:light-dark(#a3195b,#ff93bf);--onhot:light-dark(#ffffff,#3a0820);--verse:light-dark(#fdf0db,#2c2a3d);
+  --ok:light-dark(#0f6b4f,#7fe0bd);--okbg:light-dark(#dff5ec,#12392f);--no:light-dark(#a3271c,#ffb0a6);--nobg:light-dark(#fde8e5,#46201f);
+  --sky1:light-dark(#7fbdf0,#0b1430);--sky2:light-dark(#dff0fb,#2b3f73);--d1:light-dark(#f3d2a2,#3d4469);--d2:light-dark(#ecb878,#303759);--d3:light-dark(#dd9a55,#232a48);
+  --cloud:light-dark(#ffffff,#8b94b8);--tent:light-dark(#fff6e6,#cdbfae);--tent2:light-dark(#e7cfae,#8f8494)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;background:none;text-align:start;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}
+.wrap{max-width:640px;margin:auto;padding-inline:16px}
+.fire{opacity:0}
+@media(prefers-color-scheme:dark){.fire{opacity:1}}
+:root[data-theme=light] .fire{opacity:0}:root[data-theme=dark] .fire{opacity:1}
+
+/* the progress chart, on every screen */
+#prog{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+#prog .wrap{display:flex;gap:16px;align-items:center;padding-block:8px}
+#nums{flex:none;font-size:14px;line-height:1.45}
+#nums b{font-size:17px;font-variant-numeric:tabular-nums}
+#nums i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;background:var(--blue2)}
+#nums .s i{background:var(--blue)}
+#bars{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.bar{text-align:center;font-size:13px;line-height:1.2;font-weight:500}
+.bar div{position:relative;height:34px;border-radius:6px;background:var(--panel);overflow:hidden;margin-bottom:2px;box-shadow:inset 0 0 0 1px var(--line)}
+.bar span{position:absolute;inset-inline:0;bottom:0;background:var(--blue2);transition:height .5s}
+.bar span+span{background:var(--blue)}
+
+/* home */
+#hero{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+#hero svg{display:block;width:100%;height:clamp(190px,50vw,290px)}
+#next{padding-block:18px 6px}
+h1{font-size:32px;line-height:1.1;font-weight:700}
+#next p{color:var(--soft);margin-top:4px}
+.go{display:block;width:100%;background:var(--hot);color:var(--onhot);border-radius:14px;padding:13px 18px;font-weight:700;font-size:18px;text-align:center;margin-top:14px}
+.go small{display:block;font-weight:400;font-size:15px}
+.go[disabled]{background:var(--line);color:var(--soft);cursor:default}
+.alt{display:block;width:100%;border:2px solid var(--blue);color:var(--blue);border-radius:14px;padding:10px 18px;font-weight:500;text-align:center;margin-top:10px}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:22px;border-bottom:2px solid var(--line)}
+#tabs button{padding:8px 4px;text-align:center;line-height:1.25;color:var(--soft);font-weight:500;font-size:16px;border-bottom:4px solid transparent;margin-bottom:-2px}
+#tabs [aria-selected=true]{color:var(--blue);border-color:var(--blue);font-weight:700}
+.pane{padding-block:18px 32px}
+.pane>p{color:var(--soft)}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;gap:12px;align-items:center;padding-block:12px;cursor:pointer;list-style:none;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary b{flex:none;width:40px;height:40px;border-radius:10px;background:var(--blue);color:var(--onblue);display:grid;place-items:center;font-size:18px}
+summary span{flex:1;font-weight:500;line-height:1.3}
+summary em{font-style:normal;color:var(--soft);font-size:15px}
+.t{display:flex;width:100%;gap:12px;align-items:center;padding:10px 12px;margin-bottom:8px;background:var(--panel);border-radius:12px}
+.t>span{flex:1;line-height:1.3}
+.t small{display:block;color:var(--soft);font-size:14px}
+.t svg{flex:none;width:30px;height:30px}
+.score{flex:none;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;font-size:20px}
+.hist{display:flex;gap:8px;align-items:flex-end;height:112px;margin-top:10px}
+.hist div{flex:0 1 48px;background:var(--blue);color:var(--onblue);border-radius:7px 7px 0 0;text-align:center;font-size:14px;font-weight:700;padding-top:2px;min-height:26px}
+h2{font-size:22px;line-height:1.25}
+h3{font-size:17px;margin-top:22px}
+#foot{color:var(--soft);font-size:14px;padding-block:6px 40px}
+#foot button{color:var(--soft);text-decoration:underline;font-size:14px;padding:0}
+#warn{background:var(--nobg);color:var(--no);padding:10px 16px;font-size:15px;text-align:center}
+
+/* a run: cards and questions */
+#run{padding-block:12px 130px}
+.top{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px;margin-bottom:10px}
+.top button{color:var(--blue);font-weight:500;padding-inline:0 8px}
+.top span{flex:1}
+.dots{display:flex;gap:4px;margin-bottom:18px}
+.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.dots .on{background:var(--hot)}.dots .y{background:var(--ok)}.dots .n{background:var(--no)}
+.card h2{font-size:27px;line-height:1.15;margin-bottom:14px}
+.card p,.card li{margin-bottom:12px;font-size:18px}
+.card ul{padding-inline-start:22px;margin-bottom:4px}
+.card li::marker{color:var(--hot)}
+.v{font-family:"Noto Serif Hebrew","Times New Roman",serif;font-weight:500;line-height:1.85;background:var(--verse);border-radius:5px;padding:2px 6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.q h2{margin-bottom:6px}
+.q h2 .v{font-size:.95em}
+.hint{color:var(--soft);font-size:15px}
+.fill{display:block;font-size:22px;padding:12px 14px;margin-top:10px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.o{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;line-height:1.4;min-height:56px;font-size:17px}
+.o i{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);font-style:normal;display:grid;place-items:center;font-weight:700;font-size:15px}
+.sq i{border-radius:7px}
+.o span{flex:1}
+.o.pick{border-color:var(--blue);background:var(--panel)}.o.pick i{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+.o.ok{border-color:var(--ok);background:var(--okbg)}.o.ok i{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.o.no{border-color:var(--no);background:var(--nobg)}.o.no i{background:var(--no);border-color:var(--no);color:var(--bg)}
+.o[disabled]{cursor:default;color:inherit}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--okbg)}
+.fb.bad{background:var(--nobg)}
+.fb b.h{display:block;font-size:19px;color:var(--ok)}.fb.bad b.h{color:var(--no)}
+.fb button{color:var(--blue);text-decoration:underline;padding:0;font-size:16px}
+#act{position:fixed;inset-inline:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:4;padding-bottom:env(safe-area-inset-bottom)}
+#act .wrap{display:flex;gap:10px;padding-block:10px}
+#act button{margin:0;flex:1}#act .alt{flex:.5}
+textarea{width:100%;min-height:150px;margin-top:14px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);resize:vertical}
+.mine{white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px}
+.big{font-size:76px;line-height:1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.big small{font-size:22px;color:var(--soft);font-weight:500}
+.end{text-align:center;padding-top:22px}
+.end p{margin-top:10px}
+.list{text-align:start;margin-top:10px}
+.rev{border-top:1px solid var(--line);padding-block:12px}
+.rev p{font-size:16px}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;width:min(600px,calc(100vw - 24px));max-height:86dvh;overflow:auto}
+dialog::backdrop{background:#0a1226b0}
+dialog h2{margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="prog"><div class="wrap">
+  <div id="nums"></div>
+  <div id="bars" role="img"></div>
+</div></header>
+<div id="warn" hidden>הדפדפן הזה לא שומר את ההתקדמות. כדאי לפתוח את הקישור בדפדפן הרגיל של הטלפון, ולא בגלישה פרטית.</div>
+<main id="app"></main>
+<div id="act" hidden><div class="wrap"></div></div>
+<dialog id="dlg"></dialog>
+
+<script src="content.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const app = $('app'), act = $('act'), dlg = $('dlg');
+const KEY = 'bamidbar-v1';
+
+/* ── saved state ── */
+const fresh = () => ({ q: {}, done: {}, cur: null, ex: {}, hist: [] });
+let S = fresh(), canSave = true;
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) S = { ...fresh(), ...JSON.parse(raw) };
+  localStorage.setItem(KEY, JSON.stringify(S));
+} catch (e) { canSave = false; console.warn('storage unavailable', e); }
+$('warn').hidden = canSave;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { $('warn').hidden = false; console.warn('save failed', e); } };
+navigator.storage?.persist?.().catch(e => console.warn('persist refused', e));
+
+/* ── content helpers ── */
+const topic = id => TOPICS.find(t => t.id === id);
+const Q = {};
+TOPICS.forEach(t => t.qs.forEach((q, i) => { q.id = t.id + '.' + i; q.t = t.id; Q[q.id] = q; }));
+const ALL = Object.values(Q);
+const level = id => S.q[id]?.s || 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fmt = s => esc(s).replace(/«(.+?)»/g, '<span class="v">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const body = b => {
+  let out = '', li = false;
+  for (const p of b) {
+    const isLi = p.startsWith('- ');
+    if (isLi !== li) out += isLi ? '<ul>' : '</ul>';
+    li = isLi;
+    out += isLi ? `<li>${fmt(p.slice(2))}</li>` : `<p>${fmt(p)}</p>`;
+  }
+  return out + (li ? '</ul>' : '');
+};
+const cardHtml = c => `<h2>${fmt(c.h)}</h2>${body(c.b)}`;
+
+/* one shape for every closed question */
+const shape = q => q.order ? { kind: 'order', opts: q.order, right: q.order.map((_, i) => i) }
+  : q.yes ? { kind: 'multi', opts: [...q.yes, ...q.no], right: q.yes.map((_, i) => i) }
+  : 'tf' in q ? { kind: 'one', opts: ['נכון', 'לא נכון'], right: [q.tf ? 0 : 1], fixed: true }
+  : { kind: 'one', opts: q.a, right: [0] };
+const isRight = (q, g) => {
+  const s = shape(q);
+  if (!g || g.length !== s.right.length) return false;
+  return s.kind === 'order' ? g.every((x, i) => x === i) : s.right.every(x => g.includes(x));
+};
+/* a steady shuffle: the same run shows the same order after a reload */
+const shuffled = (n, seedText) => {
+  let h = 2166136261;
+  for (const c of seedText) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const optOrder = (q, seed) => {
+  const s = shape(q);
+  if (s.fixed) return [0, 1];
+  let o = shuffled(s.opts.length, seed);
+  if (s.kind === 'order' && o.every((x, i) => x === i)) o = o.reverse();
+  return o;
+};
+
+/* ── progress ── */
+const share = (qs, min) => qs.length ? qs.filter(q => level(q.id) >= min).length / qs.length : 0;
+const pct = x => Math.round(x * 100);
+function drawProgress() {
+  const a = pct(share(ALL, 1)), b = pct(share(ALL, 2));
+  $('nums').innerHTML = `<div><i></i>למדת <b>${a}%</b></div><div class="s"><i></i>זכור היטב <b>${b}%</b></div>`;
+  if (!$('bars').children.length) $('bars').innerHTML = CHAPTERS.map(c => `<div class="bar"><div><span></span><span></span></div>${c.n}</div>`).join('');
+  CHAPTERS.forEach((c, i) => {
+    const qs = ALL.filter(q => topic(q.t).c === c.id), s = $('bars').children[i].querySelectorAll('span');
+    s[0].style.height = pct(share(qs, 1)) + '%';
+    s[1].style.height = pct(share(qs, 2)) + '%';
+  });
+  $('bars').setAttribute('aria-label', 'גרף התקדמות. ' + CHAPTERS.map(c => `פרק ${c.n}: ${pct(share(ALL.filter(q => topic(q.t).c === c.id), 1))} אחוז`).join(', '));
+}
+/* learned = 1 (answered right while learning), remembered = 2 (right again in a test); a miss goes one step down */
+function mark(id, ok, inTest) {
+  const s = level(id);
+  S.q[id] = { s: ok ? Math.max(s, inTest ? 2 : 1) : Math.max(0, s - 1), at: Date.now() };
+}
+
+/* ── navigation: the phone's back button returns to the home screen ── */
+let tab = 'learn';
+const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
+addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
+function render(keep) {
+  const h = location.hash.slice(1);
+  if (h === 'run' && S.cur) { ({ learn: vLearn, test: vTest, exam: vExam })[S.cur.k](); }
+  else { if (['learn', 'now', 'exams'].includes(h)) tab = h; vHome(); }
+  drawProgress();
+  if (!keep) scrollTo(0, 0);
+}
+const actions = html => { act.hidden = !html; act.firstElementChild.innerHTML = html || ''; };
+
+/* ── home ── */
+const HERO = `<svg viewBox="0 0 640 290" preserveAspectRatio="xMidYMax slice" role="img" aria-label="המשכן במדבר, ומעליו הענן">
+<path d="M0 178q90-46 190-22t190-14 260 18v130H0z" fill="var(--d1)"/>
+<path d="M0 214q120-40 260-10t380-22v108H0z" fill="var(--d2)"/>
+<path d="M320 58c-22-20-62-10-62 14-34-6-52 30-22 44 6 22 44 24 60 10 18 16 58 14 68-6 34 4 48-34 20-46 0-26-44-36-64-16z" fill="var(--cloud)"/>
+<path d="M250 112c18 12 40 10 52 0 20 14 54 10 66-6 14 2 26-4 32-14 4 20-16 32-36 28-10 20-50 22-68 6-16 14-54 12-60-10-14-6-18-18-12-28 2 12 12 22 26 24z" fill="var(--tent2)" opacity=".45"/>
+<g class="fire"><path d="M318 122c-26-10-22-34-6-52 0 14 10 14 10 0 18 12 28 42 4 52z" fill="#ff9d3b"/><path d="M319 120c-12-6-10-18-1-28 10 10 12 24 1 28z" fill="#ffe08a"/></g>
+<path d="M314 140h12l3 34h-18z" fill="var(--cloud)" opacity=".7"/>
+<path d="M226 238v-48l28-20h132l28 20v48z" fill="var(--tent)"/><path d="M226 190l28-20h132l28 20z" fill="var(--hot)"/>
+<path d="M386 190h28v48h-28z" fill="var(--tent2)"/><path d="M296 238v-40h48v40z" fill="#1556a8"/><path d="M312 238v-40h16v40z" fill="#a3195b"/>
+<path d="M254 190v48M386 190v48" stroke="#c99a3c" stroke-width="5"/>
+<g id="tn"><path d="M60 236l34-46 34 46z" fill="var(--tent)"/><path d="M94 190l34 46H104z" fill="var(--tent2)"/><path d="M84 236l10-22 10 22z" fill="var(--d3)"/></g>
+<use href="#tn" transform="translate(88 14)"/><use href="#tn" x="418" y="6"/><use href="#tn" transform="translate(332 16)"/>
+<path d="M0 256q160-26 330-6t310-10v50H0z" fill="var(--d3)"/></svg>`;
+const ring = t => {
+  const a = share(t.qs, 1) * 75.4, b = share(t.qs, 2) * 75.4;
+  const c = (len, col) => `<circle cx="15" cy="15" r="12" fill="none" stroke="var(--${col})" stroke-width="5" stroke-dasharray="${len} 76" transform="rotate(-90 15 15)"/>`;
+  return `<svg viewBox="0 0 30 30" aria-hidden="true">${c(75.4, 'line')}${a ? c(a, 'blue2') : ''}${b ? c(b, 'blue') : ''}</svg>`;
+};
+const curName = c => c.k === 'learn' ? topic(c.t).title : c.k === 'test' ? 'מבחן עד עכשיו' : EXAMS.find(e => e.id === c.id).title;
+function vHome() {
+  actions('');
+  const cur = S.cur && S.cur.ph !== 'end' ? S.cur : null;
+  const next = TOPICS.find(t => !S.done[t.id]);
+  const doneN = TOPICS.filter(t => S.done[t.id]).length;
+  const cta = cur ? `<button class="go" data-a="resume">להמשיך מאיפה שעצרת<small>${esc(curName(cur))}</small></button>`
+    : next ? `<button class="go" data-a="topic" data-v="${next.id}">${doneN ? 'לנושא הבא' : 'להתחיל ללמוד'}<small>פרק ${CHAPTERS.find(c => c.id === next.c).n}: ${esc(next.title)}</small></button>`
+    : `<button class="go" data-a="test">כל הנושאים נלמדו! למבחן על הכול</button>`;
+  app.innerHTML = `<div id="hero">${HERO}</div><div class="wrap">
+  <section id="next"><h1>לומדים במדבר</h1><p>ספר במדבר, פרקים ו, ט, יא, יב, יג. סיימת ${doneN} מתוך ${TOPICS.length} נושאים.</p>${cta}</section>
+  <div id="tabs" role="tablist">${[['learn', 'נושא נושא'], ['now', 'מבחן עד עכשיו'], ['exams', 'מבחנים לדוגמה']].map(([k, n]) => `<button role="tab" id="tab-${k}" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div>
+  <section class="pane" role="tabpanel" aria-labelledby="tab-${tab}">${{ learn: pLearn, now: pNow, exams: pExams }[tab]()}</section>
+  <footer id="foot"><p>ההתקדמות נשמרת בטלפון הזה, בדפדפן הזה. הכול לפי הסיכומים של המורה.</p><button data-a="reset">להתחיל הכול מחדש</button></footer></div>`;
+}
+function pLearn() {
+  const open = (TOPICS.find(t => !S.done[t.id]) || TOPICS[0]).c;
+  return CHAPTERS.map(c => {
+    const ts = TOPICS.filter(t => t.c === c.id);
+    return `<details ${c.id === open ? 'open' : ''}><summary><b>${c.n}</b><span>${esc(c.title)}</span><em>${ts.filter(t => S.done[t.id]).length}/${ts.length}</em></summary>
+    ${ts.map(t => `<button class="t" data-a="topic" data-v="${t.id}">${ring(t)}<span>${esc(t.title)}<small>${esc(t.src)}${S.done[t.id] ? ' · סיימת' : ''}</small></span></button>`).join('')}</details>`;
+  }).join('');
+}
+const learned = () => TOPICS.filter(t => S.done[t.id]);
+const TEST_N = 12;
+function pNow() {
+  const ts = learned(), n = Math.min(TEST_N, ts.flatMap(t => t.qs).length);
+  const weak = ts.flatMap(t => t.qs).filter(q => level(q.id) < 1).length;
+  if (!ts.length) return `<h2>מבחן על כל מה שלמדת</h2><p>כאן נבחנים רק על נושאים שכבר סיימת. מסיימים נושא אחד, והמבחן נפתח.</p><button class="go" disabled>המבחן עוד סגור</button>`;
+  return `<h2>${n} שאלות על כל מה שלמדת</h2><p>השאלות מגיעות מ${ts.length === 1 ? 'הנושא שסיימת' : `-${ts.length} הנושאים שסיימת`}. קודם באות אלה שטעית בהן ואלה שלא חזרת עליהן מזמן.</p>
+  <button class="go" data-a="test">להתחיל מבחן${weak ? `<small>${weak === 1 ? 'שאלה אחת שטעית בה מחכה' : `${weak} שאלות שטעית בהן מחכות`} לתיקון</small>` : ''}</button>
+  ${S.hist.length === 1 ? `<h3>הציון האחרון: ${S.hist[0]}</h3>` : S.hist.length ? `<h3>הציונים האחרונים</h3><div class="hist">${S.hist.slice(-6).map(x => `<div style="height:${x}%">${x}</div>`).join('')}</div>` : ''}`;
+}
+function pExams() {
+  return `<h2>כמו במבחן אמיתי</h2><p>בכל מבחן 8 שאלות סגורות ו-4 שאלות פתוחות, על כל הפרקים. התשובות מתגלות רק בסוף.</p><div class="list">
+  ${EXAMS.map(e => `<button class="t" data-a="exam" data-v="${e.id}"><span>${e.title}<small>${S.ex[e.id] ? `ציון שיא · ניסית ${S.ex[e.id].n === 1 ? 'פעם אחת' : S.ex[e.id].n + ' פעמים'}` : 'עוד לא ניסית'}</small></span>${S.ex[e.id] ? `<span class="score" style="flex:none">${S.ex[e.id].best}</span>` : ''}</button>`).join('')}</div>`;
+}
+
+/* ── question block, shared by learning, test and sample test ── */
+function qHtml(q, seed, given, reveal) {
+  const s = shape(q), g = given || [];
+  const hint = s.kind === 'order' ? 'לחצו על התשובות לפי הסדר. לחיצה נוספת מבטלת.' : s.kind === 'multi' ? 'אפשר לבחור כמה תשובות.' : '';
+  return `<div class="q"><h2>${fmt(q.q)}</h2>${q.v ? `<div class="v fill">${esc(q.v)}</div>` : ''}${hint ? `<p class="hint">${hint}</p>` : ''}
+  <div class="opts">${optOrder(q, seed).map(i => {
+    const p = g.indexOf(i), picked = p >= 0;
+    let cls = picked ? 'pick' : '', sign = s.kind === 'order' ? (picked ? p + 1 : '') : picked ? '✓' : '';
+    if (reveal) {
+      const good = s.kind === 'order' ? p === i : s.right.includes(i);
+      cls = good ? 'ok' : picked ? 'no' : '';
+      sign = s.kind === 'order' ? i + 1 : good ? '✓' : picked ? '✗' : '';
+    }
+    return `<button class="o ${cls} ${s.kind === 'multi' ? 'sq' : ''}" data-a="opt" data-v="${i}" aria-pressed="${picked}" ${reveal ? 'disabled' : ''}><i>${sign}</i><span>${fmt(s.opts[i])}</span></button>`;
+  }).join('')}</div></div>`;
+}
+const pick = (q, g, i) => {
+  const s = shape(q);
+  if (s.kind === 'one') return [i];
+  return g.includes(i) ? g.filter(x => x !== i) : [...g, i];
+};
+const PRAISE = ['נכון!', 'בדיוק!', 'יפה מאוד!', 'מצוין!'];
+const feedback = (q, ok, n, extra) => `<div class="fb ${ok ? '' : 'bad'}" role="status"><b class="h">${ok ? PRAISE[n % PRAISE.length] : 'לא בדיוק'}</b><p>${fmt(q.e)}</p>${extra || ''}${ok ? '' : `<button data-a="read" data-v="${q.t}">לקרוא שוב את הסיכום</button>`}</div>`;
+const showFb = () => app.querySelector('.fb')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+const topBar = (label, dots) => `<div class="top"><button data-a="home">→ יציאה</button><span>${label}</span></div><div class="dots">${dots}</div>`;
+
+/* ── 1. learning a topic ── */
+function startTopic(id) {
+  S.cur = { k: 'learn', t: id, ph: 'card', i: 0, seed: Date.now(), queue: topic(id).qs.map(q => q.id), miss: [], g: [], shown: false };
+  save(); go('run');
+}
+function vLearn() {
+  const c = S.cur, t = topic(c.t), ch = CHAPTERS.find(x => x.id === t.c);
+  if (c.ph === 'card') {
+    app.innerHTML = `<div class="wrap" id="run">${topBar(`פרק ${ch.n} · ${esc(t.src)}`, t.cards.map((_, i) => `<i class="${i <= c.i ? 'on' : ''}"></i>`).join(''))}<article class="card">${cardHtml(t.cards[c.i])}</article></div>`;
+    actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < t.cards.length - 1 ? 'הבא' : 'הבנתי, לשאלות'}</button>`);
+  } else if (c.ph === 'q') {
+    const q = Q[c.queue[c.i]], ok = isRight(q, c.g), again = c.i >= t.qs.length;
+    app.innerHTML = `<div class="wrap" id="run">${topBar(again ? 'עוד ניסיון' : `שאלה ${c.i + 1} מתוך ${t.qs.length}`, c.queue.map((_, i) => `<i class="${i < c.i || (i === c.i && c.shown) ? 'on' : ''}"></i>`).join(''))}${qHtml(q, c.seed + q.id + c.i, c.g, c.shown)}
+    ${c.shown ? feedback(q, ok, c.i, ok ? '' : '<p>השאלה תחזור עוד מעט.</p>') : ''}</div>`;
+    actions(c.shown ? `<button class="go" data-a="next">${c.i < c.queue.length - 1 ? 'לשאלה הבאה' : 'לסיום'}</button>`
+      : shape(q).kind === 'one' ? '' : `<button class="go" data-a="check" ${c.g.length ? '' : 'disabled'}>בדיקה</button>`);
+  } else {
+    const n = t.qs.length, first = n - c.miss.length, next = TOPICS.find(x => !S.done[x.id]);
+    app.innerHTML = `<div class="wrap" id="run"><div class="end"><h1>סיימת את הנושא!</h1><p>${esc(t.title)}</p><p class="big">${first}<small> מתוך ${n} בניסיון ראשון</small></p>
+    <p>${first === n ? 'הכול נכון מהפעם הראשונה.' : first >= n * .6 ? 'גם מה שטעית בו תוקן בסוף.' : 'כדאי לקרוא את הנושא עוד פעם לפני שממשיכים.'}</p>
+    ${next ? `<button class="go" data-a="topic" data-v="${next.id}">לנושא הבא<small>${esc(next.title)}</small></button>` : '<button class="go" data-a="test">למבחן על הכול</button>'}
+    ${first < n * .6 ? `<button class="alt" data-a="topic" data-v="${t.id}">ללמוד שוב את הנושא</button>` : ''}
+    <button class="alt" data-a="test">מבחן קצר על מה שלמדת עד עכשיו</button><button class="alt" data-a="home">למסך הראשי</button></div></div>`;
+    actions('');
+  }
+}
+function answerNow() { /* learning and test: check the given answer */
+  const c = S.cur, q = Q[c.queue[c.i]], ok = isRight(q, c.g);
+  c.shown = true;
+  if (c.k === 'learn') {
+    mark(q.id, ok, false);
+    if (!ok) { if (!c.miss.includes(q.id)) c.miss.push(q.id); c.queue.push(q.id); }
+  } else { mark(q.id, ok, true); c.log.push(ok); }
+  save(); render(true); showFb();
+}
+
+/* ── 2. test on everything learned so far ── */
+function startTest() {
+  const ts = learned(); if (!ts.length) return;
+  const at = q => S.q[q.id]?.at || 0;
+  const piles = ts.map(t => [...t.qs].sort((a, b) => level(a.id) - level(b.id) || at(a) - at(b) || Math.random() - .5))
+    .sort((a, b) => level(a[0].id) - level(b[0].id) || at(a[0]) - at(b[0]));
+  const out = [];
+  for (let r = 0; out.length < TEST_N && piles.some(p => p[r]); r++) for (const p of piles) if (p[r] && out.length < TEST_N) out.push(p[r].id);
+  S.cur = { k: 'test', ph: 'q', i: 0, seed: Date.now(), queue: shuffled(out.length, 'x' + Date.now()).map(i => out[i]), log: [], g: [], shown: false };
+  save(); go('run');
+}
+const backTo = ids => { // the topics worth another look
+  const ts = [...new Set(ids)];
+  return ts.length ? `<h3>כדאי לחזור על</h3><div class="list">${ts.map(id => `<button class="t" data-a="topic" data-v="${id}">${ring(topic(id))}<span>${esc(topic(id).title)}<small>פרק ${CHAPTERS.find(c => c.id === topic(id).c).n} · ${esc(topic(id).src)}</small></span></button>`).join('')}</div>` : '';
+};
+function vTest() {
+  const c = S.cur;
+  if (c.ph === 'q') {
+    const q = Q[c.queue[c.i]], ok = isRight(q, c.g);
+    app.innerHTML = `<div class="wrap" id="run">${topBar(`שאלה ${c.i + 1} מתוך ${c.queue.length}`, c.queue.map((_, i) => `<i class="${i < c.log.length ? (c.log[i] ? 'y' : 'n') : ''}"></i>`).join(''))}${qHtml(q, c.seed + q.id, c.g, c.shown)}${c.shown ? feedback(q, ok, c.i) : ''}</div>`;
+    actions(c.shown ? `<button class="go" data-a="next">${c.i < c.queue.length - 1 ? 'לשאלה הבאה' : 'לציון'}</button>`
+      : shape(q).kind === 'one' ? '' : `<button class="go" data-a="check" ${c.g.length ? '' : 'disabled'}>בדיקה</button>`);
+  } else {
+    const good = c.log.filter(Boolean).length;
+    app.innerHTML = `<div class="wrap" id="run"><div class="end"><h1>הציון שלך</h1><p class="big">${pct(good / c.log.length)}</p><p>${good} תשובות נכונות מתוך ${c.log.length}</p></div>
+    ${backTo(c.queue.filter((_, i) => !c.log[i]).map(id => Q[id].t))}
+    <button class="go" data-a="test">עוד מבחן</button><button class="alt" data-a="home">למסך הראשי</button></div>`;
+    actions('');
+  }
+}
+
+/* ── 3. sample tests ── */
+function startExam(id) { S.cur = { k: 'exam', id, ph: 'q', i: 0, seed: Date.now(), ans: {}, text: {}, tick: {} }; save(); go('run'); }
+const examScore = c => {
+  const e = EXAMS.find(x => x.id === c.id);
+  return Math.round(e.closed.reduce((a, q, i) => a + (isRight(q, c.ans[i]) ? 5 : 0), 0)
+    + e.open.reduce((a, q, i) => a + 15 * (c.tick[i] || []).length / q.p.length, 0));
+};
+function vExam() {
+  const c = S.cur, e = EXAMS.find(x => x.id === c.id), n = e.closed.length, total = n + e.open.length;
+  if (c.ph === 'q') {
+    const closed = c.i < n, q = closed ? e.closed[c.i] : e.open[c.i - n];
+    const filled = i => i < n ? c.ans[i]?.length : (c.text[i - n] || '').trim();
+    const left = [...Array(total).keys()].filter(i => !filled(i)).length;
+    app.innerHTML = `<div class="wrap" id="run">${topBar(`${e.title} · שאלה ${c.i + 1} מתוך ${total}`, [...Array(total).keys()].map(i => `<i class="${i === c.i || filled(i) ? 'on' : ''}"></i>`).join(''))}
+    ${closed ? qHtml(q, c.seed + 'e' + c.i, c.ans[c.i], false) : `<div class="q"><h2>${fmt(q.q)}</h2><p class="hint">שאלה פתוחה, 15 נקודות. אפשר לכתוב כאן או במחברת.</p><textarea id="open" aria-label="התשובה שלך" placeholder="התשובה שלך">${esc(c.text[c.i - n] || '')}</textarea></div>`}
+    ${c.i === total - 1 && left ? `<p class="hint" style="margin-top:14px">${left === 1 ? 'נשארה שאלה אחת' : `נשארו ${left} שאלות`} בלי תשובה. אפשר לחזור אחורה.</p>` : ''}</div>`;
+    actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < total - 1 ? 'הבא' : 'להגיש את המבחן'}</button>`);
+  } else if (c.ph === 'check') {
+    const q = e.open[c.i], tk = c.tick[c.i] || [];
+    app.innerHTML = `<div class="wrap" id="run">${topBar(`בודקים את הפתוחות · ${c.i + 1} מתוך ${e.open.length}`, e.open.map((_, i) => `<i class="${i <= c.i ? 'on' : ''}"></i>`).join(''))}
+    <div class="q"><h2>${fmt(q.q)}</h2><h3>מה שכתבת</h3><div class="mine">${esc((c.text[c.i] || '').trim() || 'לא כתבת כאן תשובה.')}</div>
+    <h3>מה צריך להופיע בתשובה</h3><p class="hint">סמנו רק את מה שבאמת כתבת או אמרת.</p>
+    <div class="opts">${q.p.map((p, i) => `<button class="o sq ${tk.includes(i) ? 'ok' : ''}" data-a="tick" data-v="${i}" aria-pressed="${tk.includes(i)}"><i>${tk.includes(i) ? '✓' : ''}</i><span>${fmt(p)}</span></button>`).join('')}</div></div></div>`;
+    actions(`${c.i ? '<button class="alt" data-a="prev">הקודם</button>' : ''}<button class="go" data-a="next">${c.i < e.open.length - 1 ? 'לשאלה הבאה' : 'לציון'}</button>`);
+  } else {
+    const bad = e.closed.map((q, i) => ({ q, i })).filter(x => !isRight(x.q, c.ans[x.i]));
+    const said = (q, g) => g?.length ? g.map(i => shape(q).opts[i]).join(', ') : 'לא ענית';
+    const right = q => { const s = shape(q); return s.right.map(i => s.opts[i]).join(', '); };
+    const closedPts = (n - bad.length) * 5;
+    app.innerHTML = `<div class="wrap" id="run"><div class="end"><h1>${e.title}</h1><p class="big">${examScore(c)}</p><p>שאלות סגורות: ${closedPts} מתוך ${n * 5}. שאלות פתוחות: ${examScore(c) - closedPts} מתוך ${e.open.length * 15}.</p></div>
+    ${bad.length ? `<h3>השאלות שטעית בהן</h3>${bad.map(({ q, i }) => `<div class="rev"><p><b>${fmt(q.q)}</b></p><p>ענית: ${fmt(said(q, c.ans[i]))}</p><p>התשובה הנכונה: ${fmt(right(q))}</p><p class="hint">${fmt(q.e)}</p></div>`).join('')}` : ''}
+    ${backTo([...bad.map(x => x.q.t), ...e.open.filter((q, i) => (c.tick[i] || []).length < q.p.length).map(q => q.t)])}
+    <button class="go" data-a="tab" data-v="exams">לשאר המבחנים</button><button class="alt" data-a="home">למסך הראשי</button></div>`;
+    actions('');
+  }
+}
+
+/* ── moving forward and back ── */
+function next() {
+  const c = S.cur;
+  c.i++;
+  if (c.k === 'learn') {
+    if (c.ph === 'card' && c.i >= topic(c.t).cards.length) { c.ph = 'q'; c.i = 0; }
+    else if (c.ph === 'q' && c.i >= c.queue.length) { c.ph = 'end'; S.done[c.t] = Date.now(); }
+    c.g = []; c.shown = false;
+  } else if (c.k === 'test') {
+    if (c.i >= c.queue.length) { c.ph = 'end'; S.hist = [...S.hist, pct(c.log.filter(Boolean).length / c.log.length)].slice(-20); }
+    c.g = []; c.shown = false;
+  } else {
+    const e = EXAMS.find(x => x.id === c.id);
+    if (c.ph === 'q' && c.i >= e.closed.length + e.open.length) { c.ph = 'check'; c.i = 0; }
+    else if (c.ph === 'check' && c.i >= e.open.length) {
+      c.ph = 'end';
+      const s = examScore(c), o = S.ex[c.id] || { best: 0, n: 0 };
+      S.ex[c.id] = { best: Math.max(o.best, s), last: s, n: o.n + 1 };
+    }
+  }
+  save(); render();
+}
+function ask(text, yes, fn) {
+  dlg.innerHTML = `<p>${text}</p><button class="go" id="dyes">${yes}</button><button class="alt" id="dno">ביטול</button>`;
+  $('dyes').onclick = () => { dlg.close(); fn(); };
+  $('dno').onclick = () => dlg.close();
+  dlg.showModal();
+}
+const DO = {
+  tab: v => { // switch tabs in place, without adding steps to the back button
+    const y = location.hash === '#run' ? 0 : scrollY;
+    tab = v;
+    try { history.replaceState(null, '', '#' + v); } catch (e) { console.warn('replaceState refused', e); location.hash = v; }
+    render(true); scrollTo(0, y);
+  },
+  home: () => go(tab),
+  resume: () => go('run'),
+  topic: v => busy(() => startTopic(v)),
+  test: () => busy(startTest),
+  exam: v => busy(() => startExam(v)),
+  next, check: answerNow,
+  prev: () => { S.cur.i--; save(); render(); },
+  opt: v => {
+    const c = S.cur, i = +v;
+    if (c.k === 'exam') { const q = EXAMS.find(x => x.id === c.id).closed[c.i]; c.ans[c.i] = pick(q, c.ans[c.i] || [], i); save(); render(true); return; }
+    if (c.shown) return;
+    const q = Q[c.queue[c.i]];
+    c.g = pick(q, c.g, i);
+    if (shape(q).kind === 'one') answerNow(); else { save(); render(true); }
+  },
+  tick: v => { const c = S.cur, i = +v, t = c.tick[c.i] || []; c.tick[c.i] = t.includes(i) ? t.filter(x => x !== i) : [...t, i]; save(); render(true); },
+  read: v => {
+    const t = topic(v);
+    dlg.innerHTML = `<button class="alt" id="dno" style="margin:0">סגירה</button><div class="card">${t.cards.map(cardHtml).join('')}</div>`;
+    $('dno').onclick = () => dlg.close();
+    dlg.showModal(); dlg.scrollTop = 0;
+  },
+  reset: () => ask('למחוק את כל ההתקדמות ולהתחיל מהתחלה? אי אפשר לבטל את זה.', 'כן, למחוק הכול', () => { S = fresh(); tab = 'learn'; save(); go('learn'); }),
+};
+/* a half-written sample test is never thrown away without asking */
+function busy(fn) {
+  const c = S.cur;
+  if (c && c.k === 'exam' && c.ph !== 'end' && (Object.keys(c.ans).length || Object.keys(c.text).length))
+    ask(`יש לך מבחן שלא סיימת (${esc(curName(c))}). אם מתחילים משהו חדש, הוא יימחק.`, 'להתחיל משהו חדש', fn);
+  else fn();
+}
+addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && !b.disabled) DO[b.dataset.a](b.dataset.v); });
+addEventListener('input', ev => { if (ev.target.id === 'open') { const c = S.cur; c.text[c.i - EXAMS.find(x => x.id === c.id).closed.length] = ev.target.value; save(); } });
+
+render();
+}
+</script>
+</body>
+</html>
